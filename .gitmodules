@@ -5,3 +5,6 @@
 	path = edk2-msm
 	url = https://github.com/storycraft/edk2-msm
 	branch = device-tf2
+[submodule "fastboot"]
+	path = fastboot
+	url = https://github.com/qualcomm/fastboot.efi

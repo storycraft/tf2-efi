@@ -40,6 +40,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+      - name: Get fastboot.efi
+        run: git submodule update --init fastboot
       - name: Install Rust target
         run: rustup target add aarch64-unknown-uefi
       - name: Build
