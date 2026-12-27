@@ -47,5 +47,6 @@ In the menu, volume down goes to the next entry and power selects it.
 | Path | Content |
 |---|---|
 | `edk2-msm` | firmware source, in `Platform/tf2` ([fork](https://github.com/storycraft/edk2-msm), branch `device-tf2`) |
+| `fastboot` | [fastboot.efi](https://github.com/qualcomm/fastboot.efi) of Qualcomm (`b19f586`, BSD-3-Clause) with small changes |
 | `qtestsign` | signs with test keys |
 | `tools` | build and image tools |

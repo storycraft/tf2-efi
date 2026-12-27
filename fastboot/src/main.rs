@@ -40,6 +40,14 @@ const EFI_RT_PROPERTIES_TABLE: Guid = guid!("eb66918a-7eef-402a-842e-931d21c38ae
 const EFI_FDT_TABLE: Guid = guid!("b1b621d5-f19c-41a5-830b-d9152c69aae0");
 const LINUX_EFI_INITRD_MEDIA_GUID: Guid = guid!("5568e427-68fc-4f3d-ac74-ca555231cc68");
 
+// Largest single USB transfer, the same size as the command buffer.
+const TRANSFER_SIZE: usize = 1024 * 1024;
+
+/// Transfer size for the data that is still missing: whole packets, as the controller wants.
+fn transfer_size(remains: usize) -> usize {
+    remains.min(TRANSFER_SIZE).next_multiple_of(512)
+}
+
 trait UefiResultContext<T> {
     fn with_context(self, msg: &'static str) -> Result<T, &'static str>;
 }
@@ -104,10 +112,8 @@ fn handle_download(usb_device: &ScopedProtocol<EfiUsbDevice>, size: usize) -> Re
     let target_slice = unsafe { slice::from_raw_parts_mut(target.as_ptr(), size) };
     let mut offset = 0;
 
-    let receive_buffer_size = size.min(16 * 1024 * 1024);
-
     let receive_buffer = usb_device
-        .allocate_transfer_buffer(16 * 1024 * 1024)
+        .allocate_transfer_buffer(TRANSFER_SIZE)
         .expect("failed to allocate command buffer");
 
     fastboot_respond(usb_device, &format!("DATA{size:08x}"))?;
@@ -115,7 +121,7 @@ fn handle_download(usb_device: &ScopedProtocol<EfiUsbDevice>, size: usize) -> Re
     usb_device
         .send(
             usb_device::ENDPOINT_OUT,
-            receive_buffer_size,
+            transfer_size(size),
             receive_buffer,
         )
         .expect("failed to queue command buffer");
@@ -138,7 +144,7 @@ fn handle_download(usb_device: &ScopedProtocol<EfiUsbDevice>, size: usize) -> Re
                     break;
                 }
 
-                let next_chunk = download_remains.min(receive_buffer_size);
+                let next_chunk = transfer_size(download_remains);
                 usb_device
                     .send(usb_device::ENDPOINT_OUT, next_chunk, receive_buffer)
                     .expect("failed to queue command buffer");
@@ -267,7 +273,13 @@ fn create_empty_rt_properties_table() -> Result<FastbootBuffer> {
 
 fn handle_boot(usb_device: &ScopedProtocol<EfiUsbDevice>, payload: &[u8]) -> Result {
     let (handle, _initrd) = if is_peimage(payload) {
-        (handle_peimage(payload)?, None)
+        match handle_peimage(payload) {
+            Ok(handle) => (handle, None),
+            Err(err) => {
+                fastboot_respond(usb_device, &format!("FAILcannot load: {}", err.status()))?;
+                return Ok(());
+            }
+        }
     } else if is_bootimg_v0(payload) {
         let result = handle_bootimg_v0(payload);
         if let Err(err) = result {
@@ -283,14 +295,18 @@ fn handle_boot(usb_device: &ScopedProtocol<EfiUsbDevice>, payload: &[u8]) -> Res
         }
         result.unwrap()
     } else {
-        fastboot_respond(usb_device, "FAIL")?;
-        return Err(uefi::Error::new(Status::INVALID_PARAMETER, ()));
+        fastboot_respond(usb_device, "FAILnot an EFI file or boot image v0/v2")?;
+        return Ok(());
     };
 
     create_empty_rt_properties_table()?.install_configuration_table(&EFI_RT_PROPERTIES_TABLE)?;
 
     fastboot_respond(usb_device, "OKAY")?;
-    boot::start_image(handle)?;
+    info!("Starting the received file");
+    if let Err(err) = boot::start_image(handle) {
+        info!("The file ended with: {}", err.status());
+    }
+    info!("Waiting for fastboot again");
 
     Ok(())
 }
@@ -318,7 +334,8 @@ fn generate_serial_number() -> Result<CString16> {
     let cardinfo = memcardinfo.get_card_info()?;
 
     let serial = if cardinfo.card_type[0..3] == [b'U', b'F', b'S'] {
-        let serial_number_len = cardinfo.serial_number_len as usize;
+        let serial_number_len =
+            (cardinfo.serial_number_len as usize).min(cardinfo.serial_number.len());
         boot::calculate_crc32(&cardinfo.serial_number[..serial_number_len])?
     } else {
         u32::from_le_bytes(cardinfo.serial_number[0..4].try_into().unwrap())
@@ -338,6 +355,9 @@ fn main() -> Status {
     let version = env!("BUILD_VERSION");
     info!("fastboot.efi {}", version);
 
+    // The boot manager resets the board after 5 minutes otherwise.
+    let _ = boot::set_watchdog_timer(0, 0x10000, None);
+
     let serial_number =
         generate_serial_number().unwrap_or(CString16::try_from("deadcafe").unwrap());
 
@@ -349,6 +369,8 @@ fn main() -> Status {
         .allocate_transfer_buffer(1024 * 1024)
         .expect("failed to allocate command buffer");
 
+    info!("Waiting for the PC: fastboot boot FILE.efi (fastboot continue leaves)");
+
     let mut loaded_data: Option<&[u8]> = None;
 
     'message_loop: loop {
@@ -357,6 +379,7 @@ fn main() -> Status {
         match event {
             usb_device::EfiUsbDeviceEvent::NoEvent => {}
             usb_device::EfiUsbDeviceEvent::Connected => {
+                info!("USB connected");
                 usb_device
                     .send(usb_device::ENDPOINT_OUT, 1024 * 1024, command_buffer)
                     .expect("failed to queue command buffer");
