@@ -24,7 +24,7 @@ VOLUME_NAME = uuid.UUID("5c0b9e27-41d8-4f6a-9a73-e2d61f08b4c5")
 PARTITION = 1 << 20
 # In this order: the menu drivers need our PcdDxe and Tf2HiiDatabase when they start.
 MODULES = ["PcdDxe", "Tf2HiiDatabase", "BdsDxe", "Tf2UiApp", "SmbiosDxe", "AcpiTableDxe", "AcpiPlatform", "AcpiTables", "DisplayEngine",
-           "SetupBrowser", "Ext4Dxe", "UsbHostDxe", "XhciDxe", "UsbBusDxe", "UsbKbDxe", "UsbMassStorageDxe"]
+           "SetupBrowser", "Ext4Dxe", "OsRuntimeDxe", "UsbHostDxe", "XhciDxe", "UsbBusDxe", "UsbKbDxe", "UsbMassStorageDxe"]
 
 
 def checked(vol):
