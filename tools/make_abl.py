@@ -1,6 +1,6 @@
 """Stock ABL + build/SM6225_UEFI.fd + build/fastboot.efi -> flashable, test signed ABL image.
 
-usage: python tools/make_abl.py STOCK_ABL.bin OUT.elf
+usage: uv run tools/make_abl.py STOCK_ABL.bin OUT.elf
 
 The image is built like the stock one: ELF > volume > LZMA file > volume 046fae99 with the program
 "LinuxLoader". That program is our AblEntry; it loads the drivers in VOLUME_FILE and starts the menu.

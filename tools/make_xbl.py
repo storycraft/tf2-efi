@@ -1,6 +1,6 @@
 """Stock XBL + build/EdlPrompt.efi -> flashable, test signed XBL image.
 
-usage: python tools/make_xbl.py STOCK_XBL.bin OUT.elf
+usage: uv run tools/make_xbl.py STOCK_XBL.bin OUT.elf
 
 Two files of the stock core change, nothing else:
   QcomChargerApp  our EdlPrompt takes its place. QcomBds starts it by its name.

@@ -1,0 +1,11 @@
+[project]
+name = "tf2-efi"
+version = "0.1.0"
+description = "Tools that build the UEFI images for the tf2 board"
+requires-python = ">=3.10"
+dependencies = [
+    "cryptography>=3.1", # for qtestsign
+]
+
+[tool.uv]
+package = false # only scripts, nothing to install

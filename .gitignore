@@ -1,5 +1,6 @@
 /build/
 __pycache__/
+/.venv/
 # stock firmware and finished images contain vendor code
 *.bin
 *.elf

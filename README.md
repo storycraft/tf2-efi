@@ -17,7 +17,6 @@ the tools put them together with a dump of your own `abl` and `xbl` partitions.
 ```sh
 git clone https://github.com/storycraft/tf2-efi && cd tf2-efi
 git submodule update --init        # not --recursive, the build gets what it needs
-pip install cryptography            # for qtestsign
 ```
 
 1. Put `SM6225_UEFI.fd`, `EdlPrompt.efi` and `fastboot.efi` in `build/`. Either download the artifacts of the latest
@@ -31,11 +30,12 @@ pip install cryptography            # for qtestsign
    tools/build_fastboot.sh
    ```
 
-2. Make the images. This works on Linux and Windows, and checks each image against the stock one:
+2. Make the images with [uv](https://docs.astral.sh/uv/), which gets the Python packages by itself. This works on Linux and
+   Windows, and checks each image against the stock one:
 
    ```sh
-   python tools/make_abl.py stock_abl.bin abl.elf
-   python tools/make_xbl.py stock_xbl.bin xbl.elf
+   uv run tools/make_abl.py stock_abl.bin abl.elf
+   uv run tools/make_xbl.py stock_xbl.bin xbl.elf
    ```
 
 3. Flash `abl.elf` to `abl_b`, and `xbl.elf` to `xbl_b` if you want the EDL prompt.
