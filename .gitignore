@@ -1,0 +1,7 @@
+/build/
+__pycache__/
+# stock firmware and finished images contain vendor code
+*.bin
+*.elf
+*.mbn
+*.img

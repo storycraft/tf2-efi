@@ -1,0 +1,51 @@
+# tf2-efi
+
+UEFI boot menu for the tf2 board (Qualcomm SM6225), started from the ABL partition.
+
+- **ABL image**: boot menu, ACPI tables, ext4 and USB host drivers, [fastboot.efi](https://github.com/qualcomm/fastboot.efi),
+  and the stock ABL to start Android. Works with the stock XBL.
+- **XBL image** (optional): the stock XBL with a prompt at power on to enter EDL mode.
+
+The images are signed with test keys, so they only work on a board **without secure boot**. A bad image can leave the
+board without a display or fastboot. Keep a backup of `abl` and `xbl`, and a way to flash in EDL mode.
+
+## Build
+
+The finished images contain parts of the stock firmware, so they are not published here. GitHub Actions builds our parts;
+the tools put them together with a dump of your own `abl` and `xbl` partitions.
+
+```sh
+git clone https://github.com/storycraft/tf2-efi && cd tf2-efi
+git submodule update --init        # not --recursive, the build gets what it needs
+pip install cryptography            # for qtestsign
+```
+
+1. Put `SM6225_UEFI.fd`, `EdlPrompt.efi` and `fastboot.efi` in `build/`. Either download the artifacts of the latest
+   [build](https://github.com/storycraft/tf2-efi/actions), or build them on Linux (on WSL, outside of `/mnt`):
+
+   ```sh
+   sudo apt install build-essential uuid-dev acpica-tools nasm gettext gcc-aarch64-linux-gnu clang lld llvm device-tree-compiler
+   tools/build_edk2.sh abl
+   tools/build_edk2.sh xbl
+   rustup target add aarch64-unknown-uefi
+   tools/build_fastboot.sh
+   ```
+
+2. Make the images. This works on Linux and Windows, and checks each image against the stock one:
+
+   ```sh
+   python tools/make_abl.py stock_abl.bin abl.elf
+   python tools/make_xbl.py stock_xbl.bin xbl.elf
+   ```
+
+3. Flash `abl.elf` to `abl_b`, and `xbl.elf` to `xbl_b` if you want the EDL prompt.
+
+In the menu, volume down goes to the next entry and power selects it.
+
+## Source
+
+| Path | Content |
+|---|---|
+| `edk2-msm` | firmware source, in `Platform/tf2` ([fork](https://github.com/storycraft/edk2-msm), branch `device-tf2`) |
+| `qtestsign` | signs with test keys |
+| `tools` | build and image tools |

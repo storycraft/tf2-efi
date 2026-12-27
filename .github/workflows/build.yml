@@ -1,0 +1,51 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  edk2:
+    name: ${{ matrix.part }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: abl, file: SM6225_UEFI.fd }
+          - { part: xbl, file: EdlPrompt.efi }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get edk2-msm
+        run: git submodule update --init edk2-msm
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential uuid-dev acpica-tools nasm gettext gcc-aarch64-linux-gnu \
+            clang lld llvm device-tree-compiler
+      - name: Build
+        run: tools/build_edk2.sh ${{ matrix.part }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.part }}
+          path: build/${{ matrix.file }}
+          if-no-files-found: error
+
+  fastboot:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust target
+        run: rustup target add aarch64-unknown-uefi
+      - name: Build
+        run: tools/build_fastboot.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fastboot
+          path: build/fastboot.efi
+          if-no-files-found: error
