@@ -2,7 +2,7 @@
 
 UEFI boot menu for the tf2 board (Qualcomm SM6225), started from the ABL partition.
 
-- **ABL image**: boot menu, ACPI tables, ext4 and USB host drivers, [fastboot.efi](https://github.com/qualcomm/fastboot.efi),
+- **ABL image**: boot menu, ACPI tables, device tree for Linux, ext4 and USB host drivers, [fastboot.efi](https://github.com/qualcomm/fastboot.efi),
   and the stock ABL to start Android. Works with the stock XBL.
 - **XBL image** (optional): the stock XBL with a prompt at power on to enter EDL mode.
 
@@ -41,6 +41,9 @@ git submodule update --init        # not --recursive, the build gets what it nee
 3. Flash `abl.elf` to `abl_b`, and `xbl.elf` to `xbl_b` if you want the EDL prompt.
 
 In the menu, volume down goes to the next entry and power selects it.
+
+Linux gets the device tree from the firmware, so the boot loader needs none. The kernel still needs drivers for this board:
+without its clock and UFS drivers it finds neither the storage nor USB. Windows uses the ACPI tables.
 
 ## Source
 
