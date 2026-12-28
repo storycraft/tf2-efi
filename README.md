@@ -42,8 +42,9 @@ git submodule update --init        # not --recursive, the build gets what it nee
 
 In the menu, volume down goes to the next entry and power selects it.
 
-Linux gets the device tree from the firmware, so the boot loader needs none. The kernel still needs drivers for this board:
-without its clock and UFS drivers it finds neither the storage nor USB. Windows uses the ACPI tables.
+Linux gets the device tree from the firmware, so the boot loader needs none. It is written for the drivers of the unchanged kernel
+(tested with 7.0): storage, USB, touch, keys, Wi-Fi, Bluetooth and sound. The last three also need the board's own firmware files.
+The graphics chip, the panel, the video decoder and the cameras need extra drivers. Windows uses the ACPI tables.
 
 ## Source
 
