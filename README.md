@@ -42,6 +42,9 @@ git submodule update --init        # not --recursive, the build gets what it nee
 
 In the menu, volume down goes to the next entry and power selects it.
 
+The stock XBL leaves 245 MiB of RAM out of the EFI memory list. The menu adds it when it starts Linux or Windows, so they get as
+much as Android.
+
 Linux gets the device tree from the firmware, so the boot loader needs none. It is written for the drivers of the unchanged kernel
 (tested with 7.0): storage, USB, touch, keys, Wi-Fi, Bluetooth and sound. The last three also need the board's own firmware files.
 The graphics chip, the panel, the video decoder and the cameras need extra drivers. Windows uses the ACPI tables.
